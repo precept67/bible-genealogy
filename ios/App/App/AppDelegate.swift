@@ -56,16 +56,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // Native iCloud Sync Setup & Observers
     // ==========================================
     private func setupICloudSync() {
-        // Observe external iCloud changes (from iPhone <-> iPad <-> Mac)
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(iCloudDidChangeExternally(_:)),
-            name: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
-            object: NSUbiquitousKeyValueStore.default
-        )
-        
-        // Synchronize on startup
-        NSUbiquitousKeyValueStore.default.synchronize()
+        // Observe external iCloud changes only if iCloud account is active
+        if FileManager.default.ubiquityIdentityToken != nil {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(iCloudDidChangeExternally(_:)),
+                name: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+                object: NSUbiquitousKeyValueStore.default
+            )
+            _ = NSUbiquitousKeyValueStore.default.synchronize()
+        }
 
         // Attach message handlers across startup lifecycle
         for delay in [0.2, 0.6, 1.2, 2.5] {
@@ -144,8 +144,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // Synchronize iCloud store when returning to foreground
-        NSUbiquitousKeyValueStore.default.synchronize()
+        // Synchronize iCloud store when returning to foreground (only if active)
+        if FileManager.default.ubiquityIdentityToken != nil {
+            _ = NSUbiquitousKeyValueStore.default.synchronize()
+        }
         
         #if targetEnvironment(macCatalyst)
         configureMacCatalystWindow()
